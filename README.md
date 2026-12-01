@@ -123,7 +123,7 @@ MIMIC-IV Raw Tables
           ▼                     ▼                     ▼
 
    Tier 1 Features        Tier 2 Features        Tier 3 Features
-   (completed)           (in progress)         (Pending review)
+   (completed)           (completed)         (in progress)
    (Administrative)      (Clinical Burden)     (Physiologic Signals)
 
    age                   diagnosis_count       vital summaries
