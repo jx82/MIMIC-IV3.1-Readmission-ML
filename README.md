@@ -61,13 +61,13 @@ MIMIC-IV Raw Tables
                                 │
                                 ▼
                  Step 1 — Load and Validate Data
-                            Completed
+                            
                     546,028 admission records
                     223,452 unique patients
                                 │
                                 ▼
                  Step 2 — Cohort Definition
-                            Completed
+                           
               Apply sequential eligibility criteria
 
               • Unusable timestamps excluded:           0
@@ -92,7 +92,7 @@ MIMIC-IV Raw Tables
                                 │
                                 ▼
               Step 3 — Readmission Label Construction
-                            Completed
+                            
               Identify qualifying recorded returns
                  within 30 days after discharge
               using the full source admission history
@@ -115,30 +115,32 @@ MIMIC-IV Raw Tables
                                 │
                                 ▼
                     Step 4 — Feature Engineering
-                     Tier 1 in progress
+                    
             Construct predictors available by discharge
             Aggregate clinical tables to admission-level
                                 │
           ┌─────────────────────┼─────────────────────┐
           ▼                     ▼                     ▼
 
-   Tier 1 Features        Tier 2 Features       Tier 3 Features
-   (completed)           (completed)           (completed)
-   (Administrative)      (Clinical Burden)     (Physiologic Signals)
+        Tier 1               Tier 2                Tier 3 
+   Demographics &         Hospitalization        Measurements &
+   Admission History      & Discharge            Prescribing
 
-   age                   diagnosis_count       vital summaries
-   gender                procedure_count       lab summaries
-   race/ethnicity        charlson_score        
-   insurance             icu_flag
-   prior_admits          los_days
-                         discharge_location
+    7 predictors          3 predictors          27 predictors
+
+   age                    los_days              5 icu vital values
+   gender                 icu_flag              7 lab values
+   race/ethnicity         discharge_group       medication counts
+   insurance                                    13 missingness flag
+   admission type             
+   prior adm count          
 
           │                     │                     │
           └─────────────────────┼─────────────────────┘
                                 │
                                 ▼
                Step 5 — Modeling Dataset and Split
-                        (in progress)
+                          (in progress)
                Final admission-level feature table
                Patient-level train/validation/test split
                Fit preprocessing on training data only
@@ -439,39 +441,43 @@ The execution order follows Steps 1–7 in the pipeline. Exact notebook paths, e
 ### Current Analysis Progress
 
 | Section | Contents | Status |
-|---------|----------|--------|
-| **4. Data Sources and Cohort Construction** | Source-table validation; identifiers; timestamp checks; adult eligibility; death/hospice exclusions; admission-type review; cohort flow and quality checks. | ✅ Completed |
-| **5. Readmission Outcome** | Index admissions linked to full admission history; discharge-to-return intervals; qualifying 30-day returns; overlap and mortality chronology review; final labels and audit outputs. | ✅ Completed |
-| **6. Feature Engineering — Tier 1** | Administrative and demographic predictors; length of stay; categorical grouping; missingness review; prior admission history. | ✅ Completed |
-| **6. Feature Engineering — Tier 2** | Clinical burden and care intensity features. | ✅ Completed |
-| **6. Feature Engineering — Tier 3** | Laboratory and vital-sign summaries. | ✅ Completed |
-| **7. Data Preparation and Leakage Prevention** | Patient-level splitting; preprocessing; predictor availability and leakage checks. | ⬜ Pending review |
-| **8. Modeling and Evaluation** | Model comparison; discrimination; calibration; threshold diagnostics; interpretation. | ⬜ Pending review |
+|---|---|---|
+| Data Sources and Cohort Construction | Source validation, eligibility, exclusions, and cohort accounting | ✅ Reviewed |
+| Readmission Outcome | Return-admission rules, chronology checks, labels, and audits | ✅ Reviewed |
+| Feature Engineering — Tier 1 | Demographics, admission context, and prior admission history | ✅ Reviewed |
+| Feature Engineering — Tier 2 | Length of stay, ICU utilization, and discharge group; diagnosis and procedure measures reviewed separately | ✅ Reviewed |
+| Feature Engineering — Tier 3 | Seven laboratory values, five ICU vital signs, medication counts, and missingness flags | ✅ Reviewed |
+| Step 4 Finalization | 37-predictor specification, descriptive tables, ICU reconciliation, and validated exports | ✅ Completed |
+| Patient-Level Splitting | Train/validation/test assignment and patient-overlap checks | ⏭️ Next |
+| Preprocessing and Modeling | Training-only preprocessing; Logistic Regression, Random Forest, and XGBoost | ⬜ Pending review |
+| Evaluation and Interpretation | Discrimination, calibration, threshold selection, and SHAP | ⬜ Pending review |
 
 ### Review Schedule
 
-The detailed schedule below tracks the current reconstruction and documentation review. Completed dates reflect the supplied review record; future dates are targets. Pending review does not imply the initial modeling work was never performed.
+This schedule tracks the current reconstruction and documentation review.
+Pending review does not mean the original modeling work was never performed.
+Earlier review dates are retained; the latest Step 4 completion is recorded
+separately. Future dates will be assigned as work progresses.
 
-| Review / Target Date | Focus | Review status |
-|---------------------|-------|--------|
-| Oct 10, 2026 | README structure & project overview | ✅ Completed |
+| Review Date / Sequence | Focus | Status |
+|---|---|---|
+| Oct 10, 2026 | README structure and project overview | ✅ Completed |
 | Oct 12, 2026 | Cohort definition | ✅ Completed |
 | Oct 20, 2026 | 30-day readmission outcome | ✅ Completed |
-| Oct 22, 2026 | Cohort edge cases & exclusions | ✅ Completed |
-| Oct 26, 2026 | Tier 1 features | ✅ Completed|
-| Oct 27, 2026 | Tier 2 features | ✅ Completed |
-| Oct 28, 2026 | Tier 3 features | ✅ Completed |
-| Oct 29, 2026 | Data leakage review | ⬜ Pending review |
-| Oct 30, 2026 | Patient-level data splitting | ⬜ Pending review |
-| Oct 31, 2026 | Preprocessing pipeline | ⬜ Pending review |
-| Nov 1, 2026 | Logistic Regression | ⬜ Pending review |
-| Nov 2, 2026 | Random Forest | ⬜ Pending review |
-| Nov 3, 2026 | XGBoost | ⬜ Pending review |
-| Nov 4, 2026 | Evaluation metrics | ⬜ Pending review |
-| Nov 5, 2026 | Model results | ⬜ Pending review |
-| Nov 6, 2026 | SHAP & model interpretation | ⬜ Pending review |
-| Nov 7, 2026 | Key findings | ⬜ Pending review |
-| Nov 8, 2026 | Limitations & future work | ⬜ Pending review |
-| Nov 9, 2026 | Repository cleanup & reproducibility | ⬜ Pending review |
-| Nov 10, 2026 | Final README review | ⬜ Pending review |
-| Nov 11, 2026 | README v1.0 publication | ⬜ Pending review |
+| Oct 22, 2026 | Cohort edge cases and exclusions | ✅ Completed |
+| Oct 26 - Dec 9, 2026 | Initial Tier 1–3 feature review | ✅ Completed |
+| Dec 9, 2026 | Step 4 detailed validation, predictor specification, descriptive statistics, and exports | ⏭️ Next |
+| Step 5 | Load reviewed checkpoint; create patient-level splits and X/y tables | ⬜ Planned |
+| Step 5 | Verify patient separation, split accounting, and outcome prevalence; save split assignments | ⬜ Planned |
+| Step 6 | Fit imputation, encoding, and scaling using training data only | ⬜ Planned |
+| Step 6 | Review Logistic Regression, Random Forest, and XGBoost | ⬜ Planned |
+| Step 7 | Review discrimination, calibration, and validation-based threshold selection | ⬜ Planned |
+| Step 7 | Final test evaluation and SHAP interpretation | ⬜ Planned |
+| Documentation | Update findings, limitations, and comparison with the original analysis | ⬜ Planned |
+| Finalization | Repository cleanup, reproduction instructions, and final README review | ⬜ Planned |
+
+**Current checkpoint:** Step 4 is complete with 524,309 admissions and
+37 selected predictors. Diagnosis count, Charlson, and procedure-code
+features are excluded from the current primary predictor specification.
+Availability and leakage checks will continue through splitting,
+preprocessing, and modeling.
