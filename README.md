@@ -123,12 +123,12 @@ MIMIC-IV Raw Tables
           ▼                     ▼                     ▼
 
    Tier 1 Features        Tier 2 Features       Tier 3 Features
-   (completed)           (completed)           (in progress)
+   (completed)           (completed)           (completed)
    (Administrative)      (Clinical Burden)     (Physiologic Signals)
 
    age                   diagnosis_count       vital summaries
    gender                procedure_count       lab summaries
-   race/ethnicity        charlson_score        temporal trends
+   race/ethnicity        charlson_score        
    insurance             icu_flag
    prior_admits          los_days
                          discharge_location
@@ -138,7 +138,7 @@ MIMIC-IV Raw Tables
                                 │
                                 ▼
                Step 5 — Modeling Dataset and Split
-                        Pending review
+                        (in progress)
                Final admission-level feature table
                Patient-level train/validation/test split
                Fit preprocessing on training data only
@@ -250,17 +250,130 @@ The detailed timing boundary, candidate-selection logic, and handling of electiv
 
 ## 6. Feature Engineering
 
-**Status:** Tier 1 is in progress. The table describes candidate feature groups, rather than a verified final model matrix.
+**Status: ✅ Completed**
 
-| Tier | Focus | Candidate features |
-|------|-------|--------------------|
-| 1 | Administrative and demographic | Age, gender, race/ethnicity, insurance, admission information, length of stay, discharge location, prior admission history |
-| 2 | Clinical burden and care intensity | Diagnosis count, procedure count, Charlson comorbidity score, ICU exposure |
-| 3 | Physiologic signals | Laboratory summaries, vital-sign summaries, temporal trends, relevant missingness indicators |
+We constructed **37 predictors** for **524,309 hospital admissions** to examine whether information available by discharge can help predict a qualifying readmission within 30 days.
 
-Features will be aggregated to the admission level using information available by index discharge. Prior-utilization features must use only history available before the index prediction point, with the lookback and inclusion rules documented explicitly.
+### Predictor Groups and Rationale
 
-For each implemented feature, documentation will record its source table, calculation, time window, missingness, categorical grouping, and availability at prediction time. Medication and polypharmacy features require confirmed source tables and are not yet part of the verified feature specification.
+| Group | Variables | Why they may matter for readmission |
+|---|---|---|
+| Demographics and admission context | Age, gender, grouped race, insurance, and admission type | Describe patient characteristics and care context that may be associated with differences in health needs, access, and follow-up care. |
+| Prior utilization | Prior admission count and prior 30-day admission count | Capture recorded patterns of repeated hospital use before the index admission. |
+| Hospitalization and discharge | Length of stay, ICU utilization, and discharge destination group | Describe the hospitalization course and the setting to which the patient is discharged. |
+| Laboratory measurements | Last eligible creatinine, WBC, hemoglobin, sodium, potassium, BUN, and platelet count | Provide measurements related to renal function, blood counts, and electrolyte balance. |
+| ICU vital signs | Last eligible heart rate, systolic blood pressure, respiratory rate, oxygen saturation, and temperature | Describe the patient's most recently observed physiology during qualifying ICU care. |
+| Medication measures | Eligible MAIN pharmacy-entry count and distinct normalized drug-name count | Summarize prescribing activity and the variety of recorded medication names during hospitalization. |
+| Missingness indicators | Seven laboratory flags, five vital-sign flags, and one medication flag | Distinguish unavailable measurements from observed values and represent differences in measurement and documentation patterns. |
+
+These are candidate predictive associations, not evidence that a variable causes readmission. Race and insurance describe social and care context and should not be interpreted as biological explanations.
+
+### Construction and Validation
+
+- Linked source records to the correct patient and hospital admission.
+- Applied documented measurement-window and record-availability checks.
+- Reviewed units, numeric values, implausible observations, and selection ties.
+- Selected the latest qualifying laboratory and ICU vital-sign observations.
+- When a selected vital sign failed quality rules, searched backward within the same primary measurement source for an earlier qualifying observation.
+- Reviewed alternative measurement sources separately rather than automatically combining them.
+- Reconciled ICU utilization flags and validated prescription–pharmacy linkage.
+- Preserved missing values with explicit indicators.
+- Verified that joins preserved all admissions, row order, and outcome labels.
+
+Admission-level summary of **524,309 admissions**.
+
+#### Numeric Predictors
+
+| Predictor | Observed n | Missing % | Mean | SD |
+| --- | --- | --- | --- | --- |
+| Age (years; capped at 90) | 524,309 | 0.00 | 58.81 | 18.95 |
+| Prior admissions | 524,309 | 0.00 | 3.34 | 8.07 |
+| Prior admissions within 30 days | 524,309 | 0.00 | 0.22 | 0.56 |
+| Hospital stay (days) | 524,309 | 0.00 | 4.56 | 6.79 |
+| Creatinine (mg/dL) | 383,310 | 26.89 | 1.19 | 1.31 |
+| White blood cell count (K/µL) | 389,447 | 25.72 | 8.07 | 5.45 |
+| Hemoglobin (g/dL) | 390,178 | 25.58 | 10.95 | 2.01 |
+| Sodium (mEq/L) | 377,514 | 28.00 | 138.75 | 3.44 |
+| Potassium (mEq/L) | 379,310 | 27.66 | 4.12 | 0.45 |
+| Blood urea nitrogen (mg/dL) | 379,238 | 27.67 | 19.52 | 14.90 |
+| Platelet count (K/µL) | 391,906 | 25.25 | 242.83 | 116.34 |
+| ICU heart rate (bpm) | 73,401 | 86.00 | 82.58 | 15.29 |
+| ICU systolic BP (mmHg) | 72,876 | 86.10 | 123.09 | 19.51 |
+| ICU respiratory rate (breaths/min) | 73,311 | 86.02 | 19.50 | 5.11 |
+| ICU oxygen saturation (%) | 73,382 | 86.00 | 96.32 | 2.77 |
+| ICU temperature (°F) | 72,904 | 86.10 | 98.26 | 0.75 |
+| MAIN prescription entries | 443,234 | 15.46 | 32.20 | 35.49 |
+| Distinct MAIN drug names | 443,234 | 15.46 | 19.50 | 11.55 |
+
+#### Categorical Predictors
+
+| Predictor | Category | Admissions (%) |
+| --- | --- | --- |
+| Gender | Female | 52.21 |
+| Gender | Male | 47.79 |
+| Race group | WHITE | 66.09 |
+| Race group | BLACK | 16.47 |
+| Race group | HISPANIC LATINO | 5.98 |
+| Race group | OTHER RECORDED | 4.59 |
+| Race group | ASIAN | 3.59 |
+| Race group | UNKNOWN OR NOT RECORDED | 3.27 |
+| Insurance | MEDICARE | 44.26 |
+| Insurance | PRIVATE | 32.25 |
+| Insurance | MEDICAID | 19.28 |
+| Insurance | OTHER | 2.48 |
+| Insurance | UNKNOWN OR NOT RECORDED | 1.64 |
+| Insurance | NO CHARGE | 0.09 |
+| Admission type | OBSERVATION | 43.83 |
+| Admission type | EMERGENCY | 35.81 |
+| Admission type | URGENT | 9.73 |
+| Admission type | SURGICAL SAME DAY | 8.15 |
+| Admission type | ELECTIVE | 2.48 |
+| Discharge destination | HOME | 36.70 |
+| Discharge destination | UNKNOWN OR NOT RECORDED | 28.18 |
+| Discharge destination | HOME HEALTH CARE | 18.90 |
+| Discharge destination | SKILLED NURSING FACILITY | 10.03 |
+| Discharge destination | REHABILITATION | 2.64 |
+| Discharge destination | LONG TERM ACUTE CARE | 1.55 |
+| Discharge destination | AGAINST ADVICE | 0.65 |
+| Discharge destination | PSYCHIATRIC FACILITY | 0.51 |
+| Discharge destination | ACUTE HOSPITAL | 0.43 |
+| Discharge destination | OTHER RECORDED FACILITY | 0.42 |
+
+**Notes:** Numeric statistics exclude missing observations. All percentages use the full admission cohort as the denominator; rounding may prevent category percentages from totaling exactly 100%. Laboratory and vital-sign values represent the last qualifying observations. ICU measurements may precede hospital discharge. For unavailable indicators, 1 means missing; for ICU utilization, 1 means qualifying recorded ICU care. Medication counts describe eligible MAIN prescriptions, not administered doses or concurrent use.
+
+### Scope and Interpretation
+
+ICU vital signs are available for approximately **14% of admissions** and may substantially precede hospital discharge. Medication counts describe prescriptions, not administered doses, concurrent medications, or a discharge medication list.
+
+Diagnosis count and Charlson were retained for retrospective audit but excluded from the primary predictor specification because their availability by discharge was not established. Procedure-code features were also excluded.
+
+### Output for Modeling
+
+Feature engineering saved the reviewed dataset, an explicit **37-variable predictor list**, a feature manifest, and supporting audits. Identifiers, outcomes, and audit-only columns remain separate from model inputs.
+
+No learned imputation, encoding, scaling, or model fitting was performed. 
+
+### Main Improvements
+
+- **Timing checks:** Added admission-window and record-availability checks. The original extraction did not consistently establish availability by discharge.
+- **Value quality:** Reviewed units, invalid values, and selection ties. Invalid last vital signs are replaced by an earlier qualifying observation when available.
+- **Missing data:** Preserved missing measurements with explicit flags instead of automatically treating unavailable information as zero.
+- **ICU utilization:** Reconciled admission and ICU timing, with all changes recorded in an audit.
+- **Medication definitions:** Replaced broad prescription-row counts with eligible MAIN pharmacy-entry and normalized drug-name counts. Removed the whole-stay “5+ drugs” polypharmacy flag because it did not establish concurrent use.
+- **Reproducibility:** Added validated joins, a predictor specification, a feature manifest, and versioned outputs.
+
+### Diagnosis and Procedure Measures
+
+Diagnosis count and Charlson were calculated for retrospective audit but are **excluded from the current primary predictors**. Procedure codes and procedure count are also excluded. Their availability by discharge has not been established; this does not prove they were recorded after discharge.
+
+### Remaining Limitations
+
+- ICU vital signs cover approximately 14% of admissions and may substantially precede discharge.
+- Medication names are not standardized active ingredients; prescriptions do not establish administration.
+- Timing proxies and broad value checks do not guarantee complete clinical validity.
+- The revised feature set differs from the original, so performance changes cannot be attributed to cleaning alone.
+
+**Next:** patient-level splitting in next step, followed by preprocessing fitted on training data only.
 
 ## 7. Data Preparation and Leakage Prevention
 
@@ -330,8 +443,8 @@ The execution order follows Steps 1–7 in the pipeline. Exact notebook paths, e
 | **4. Data Sources and Cohort Construction** | Source-table validation; identifiers; timestamp checks; adult eligibility; death/hospice exclusions; admission-type review; cohort flow and quality checks. | ✅ Completed |
 | **5. Readmission Outcome** | Index admissions linked to full admission history; discharge-to-return intervals; qualifying 30-day returns; overlap and mortality chronology review; final labels and audit outputs. | ✅ Completed |
 | **6. Feature Engineering — Tier 1** | Administrative and demographic predictors; length of stay; categorical grouping; missingness review; prior admission history. | ✅ Completed |
-| **6. Feature Engineering — Tier 2** | Clinical burden and care intensity features. | 🔄 In progress |
-| **6. Feature Engineering — Tier 3** | Laboratory and vital-sign summaries. | ⬜ Pending review |
+| **6. Feature Engineering — Tier 2** | Clinical burden and care intensity features. | ✅ Completed |
+| **6. Feature Engineering — Tier 3** | Laboratory and vital-sign summaries. | ✅ Completed |
 | **7. Data Preparation and Leakage Prevention** | Patient-level splitting; preprocessing; predictor availability and leakage checks. | ⬜ Pending review |
 | **8. Modeling and Evaluation** | Model comparison; discrimination; calibration; threshold diagnostics; interpretation. | ⬜ Pending review |
 
@@ -346,8 +459,8 @@ The detailed schedule below tracks the current reconstruction and documentation 
 | Oct 20, 2026 | 30-day readmission outcome | ✅ Completed |
 | Oct 22, 2026 | Cohort edge cases & exclusions | ✅ Completed |
 | Oct 26, 2026 | Tier 1 features | ✅ Completed|
-| Oct 27, 2026 | Tier 2 features | 🔄 In progress |
-| Oct 28, 2026 | Tier 3 features | ⬜ Pending review |
+| Oct 27, 2026 | Tier 2 features | ✅ Completed |
+| Oct 28, 2026 | Tier 3 features | ✅ Completed |
 | Oct 29, 2026 | Data leakage review | ⬜ Pending review |
 | Oct 30, 2026 | Patient-level data splitting | ⬜ Pending review |
 | Oct 31, 2026 | Preprocessing pipeline | ⬜ Pending review |
