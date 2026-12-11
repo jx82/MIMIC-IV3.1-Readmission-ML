@@ -4,8 +4,8 @@ This project studies whether information available by hospital discharge can ide
 
 **Current status:** Cohort construction and readmission labeling have been reviewed and completed. Tier 1 feature engineering is in progress. The initial modeling workflow was previously completed; its features, splitting, preprocessing, and results are being rechecked before final reporting.
 
-**Last updated:** October 26, 2026  
-**Target README v1.0 publication:** November 11, 2026
+**Last updated:** Dec 11, 2026  
+**Target README v1.0 publication:** Dec 31, 2026
 
 ## Contents
 
