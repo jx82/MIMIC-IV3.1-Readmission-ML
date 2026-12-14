@@ -46,7 +46,7 @@ A patient may contribute multiple eligible index admissions. A stay counted as a
 
 ## 3. Analysis Pipeline
 
-The detailed flowchart summarizes cohort accounting and the analysis workflow. Steps 1–3 are complete; Tier 1 feature engineering is in progress. Later stages and the candidate feature tiers remain subject to the current review.
+Steps 1–4 are complete. Step 5 is in progress, with a planned 70% training, 15% validation, and 15% test split by patient. Modeling, evaluation, and interpretation are pending review.
 
 ```text
                     
@@ -164,11 +164,6 @@ Note: Y = 0 means no qualifying readmission was recorded within
 30 days; it does not establish complete follow-up or survival.
 
 ```
-
-
-## 3. Analysis Pipeline
-
-Steps 1–4 are complete. Step 5 is in progress, with a planned 70% training, 15% validation, and 15% test split by patient. Modeling, evaluation, and interpretation are pending review.
 
 ```mermaid
 flowchart TD
