@@ -207,7 +207,55 @@ flowchart TD
 
 A label of `Y = 0` means no qualifying readmission was recorded within 30 days. Complete follow-up and survival are unconfirmed by this label.
 
+```mermaid
+flowchart TD
+    raw["MIMIC-IV v3.1"]
+    load["`**1 · Validate source data**
+    546,028 admissions
+    223,452 patients`"]
+    cohort["`**2 · Define the cohort**
+    528,551 admissions
+    216,762 patients`"]
+    label["`**3 · Label 30-day returns**
+    524,309 admissions
+    216,032 patients`"]
+    features["`**4 · Engineer features**
+    37 predictors`"]
 
+    tier1["`**Tier 1 · 7**
+    Demographics
+    Admission history`"]
+    tier2["`**Tier 2 · 3**
+    Hospital stay
+    Discharge`"]
+    tier3["`**Tier 3 · 27**
+    Labs and ICU vitals
+    Prescribing and flags`"]
+
+    split["`**5 · Split by patient**
+    Prepare X and y
+    In progress`"]
+    train["`**Train**
+    70% of patients`"]
+    validation["`**Validation**
+    15% of patients`"]
+    test["`**Test**
+    15% of patients`"]
+
+    model["`**6 · Fit and compare models**
+    Fit preprocessing on train
+    Tune on validation`"]
+    evaluate["`**7 · Evaluate and interpret**
+    Final test evaluation
+    Calibration and SHAP`"]
+
+    raw --> load --> cohort --> label --> features
+    features --> tier1 & tier2 & tier3
+    tier1 & tier2 & tier3 --> split
+    split --> train & validation & test
+    train & validation --> model --> evaluate
+    test --> evaluate
+```
 
 ## 4. Data Sources and Cohort Construction
 
