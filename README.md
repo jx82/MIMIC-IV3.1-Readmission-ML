@@ -163,6 +163,8 @@ MIMIC-IV Raw Tables
 Note: Y = 0 means no qualifying readmission was recorded within
 30 days; it does not establish complete follow-up or survival.
 
+```
+
 
 ## 3. Analysis Pipeline
 
