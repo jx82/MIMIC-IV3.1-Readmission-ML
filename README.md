@@ -257,6 +257,22 @@ flowchart TD
     test --> evaluate
 ```
 
+| Workflow block | What happens | Output and verification |
+|---|---|---|
+| **1–3 · Source data, cohort, and labels** | **Step 1 · Validate source data.** Load the MIMIC-IV v3.1 admissions and patients tables and validate identifiers and timestamps.<br><br>**Step 2 · Define the cohort.** Exclude 175 admissions with reversed timestamps and 17,302 with in-hospital death or hospice discharge. Elective and observation index admissions remain eligible.<br><br>**Step 3 · Label 30-day readmission.** Use the full admission history to identify qualifying recorded returns. Exclude 4,194 overlapping or touching admissions, 23 uncertain returns, and 25 with unresolved mortality chronology. | **Source:** 546,028 admissions · 223,452 patients.<br><br>**Eligible cohort:** 528,551 admissions · 216,762 patients.<br><br>**Labeled cohort:** 524,309 admissions · 216,032 patients.<br><br>**Y = 1:** 106,111 qualifying returns (20.24%).<br>**Y = 0:** 418,198 admissions with no qualifying return recorded. |
+| **4–5 · Features and patient-level split** | **Step 4 · Build 37 predictors.** Tier 1 has 7 demographic and admission-history predictors. Tier 2 has 3 hospitalization and discharge predictors. Tier 3 has 27 predictors: 7 lab values, 5 ICU vital signs, 2 prescribing counts, and 13 missingness flags.<br><br>**Step 5 · Prepare the modeling data.** Build `X` from the approved predictors and `y` from `label_readmit_30d`. Use `subject_id` to keep all admissions for each patient in one split. | **Step 4 complete:** 37 predictors across 524,309 admissions.<br><br>**Step 5 in progress:** 70% training · 15% validation · 15% test, by unique patient.<br><br>Verify zero patient overlap, confirm every admission appears once, and report patient counts, admission counts, and readmission rates by split. |
+| **6–7 · Modeling, evaluation, and interpretation** | **Step 6 · Fit and compare models.** Fit imputation, encoding, and any scaling on training data only. Use validation to compare and tune logistic regression, random forest, and XGBoost.<br><br>**Step 7 · Evaluate and interpret.** Use the held-out test set for final evaluation after model choices are fixed. | **Pending review:** ROC-AUC, PR-AUC, calibration, and threshold-based performance. Use SHAP to describe how predictors contribute to model predictions. |
+
+**Cohort accounting.** The death and hospice rules flagged 11,927 and 5,397 admissions, respectively. Subtracting the 22 admissions flagged by both gives 17,302 distinct exclusions. There were zero additional Step 2 exclusions for unusable timestamps, estimated age below 18, or admission type. Step 3 removed another 4,242 admissions, yielding the final cohort of 524,309.
+
+**Outcome interpretation.** `Y = 0` means no qualifying readmission was recorded within 30 days. Complete follow-up and survival are unconfirmed by this label.
+
+
+
+
+
+
+
 ## 4. Data Sources and Cohort Construction
 
 **Status: ✅ Completed**
