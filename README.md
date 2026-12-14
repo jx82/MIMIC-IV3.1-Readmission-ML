@@ -164,7 +164,17 @@ Note: Y = 0 means no qualifying readmission was recorded within
 30 days; it does not establish complete follow-up or survival.
 
 ```
+### MIMIC-IV v3.1 Source Tables
 
+| Module | Source tables | Use in this project |
+|---|---|---|
+| Hospital (`hosp`) | `admissions`, `patients` | Define eligible index admissions, derive age and admission history, and identify qualifying 30-day returns. |
+| Hospital (`hosp`) | `labevents` | Select the latest qualifying laboratory results and create laboratory missingness indicators. |
+| Hospital (`hosp`) | `prescriptions`, `pharmacy` | Link prescription and pharmacy records to derive eligible MAIN pharmacy-entry counts, distinct normalized drug-name counts, and a medication missingness indicator. |
+| ICU (`icu`) | `icustays`, `chartevents` | Identify qualifying ICU stays and derive the latest qualifying ICU vital signs and their missingness indicators. |
+| Hospital (`hosp`) | `diagnoses_icd`, `procedures_icd` | Review diagnosis and procedure measures retrospectively. These measures are outside the primary 37-predictor specification. |
+
+**Data source:** [MIMIC-IV v3.1 on PhysioNet](https://physionet.org/content/mimiciv/3.1/)
 ```mermaid
 flowchart TD
     raw["MIMIC-IV v3.1"]
