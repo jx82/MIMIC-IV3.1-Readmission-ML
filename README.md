@@ -162,7 +162,50 @@ MIMIC-IV Raw Tables
 
 Note: Y = 0 means no qualifying readmission was recorded within
 30 days; it does not establish complete follow-up or survival.
+
+
+## 3. Analysis Pipeline
+
+Steps 1–4 are complete. Step 5 is in progress, with a planned 70% training, 15% validation, and 15% test split by patient. Modeling, evaluation, and interpretation are pending review.
+
+```mermaid
+flowchart TD
+    raw["MIMIC-IV v3.1 source tables"]
+    load["Step 1 — Load and validate data<br>546,028 admissions · 223,452 patients"]
+    cohort["Step 2 — Define the eligible cohort<br>175 reversed timestamps excluded<br>17,302 death or hospice admissions excluded"]
+    eligible["Validated Step 2 cohort<br>528,551 admissions · 216,762 patients · 19 columns"]
+    label["Step 3 — Construct the 30-day readmission label<br>Use the full source admission history to identify qualifying returns<br>Exclude 4,194 overlapping or touching admissions,<br>23 uncertain returns, and 25 unresolved mortality cases"]
+    labeled["Final labeled cohort<br>524,309 admissions · 216,032 patients<br>19 cohort columns plus the outcome label<br>Y = 1 · 106,111  Y = 0 · 418,198"]
+    features["Step 4 — Engineer features<br>37 admission-level predictors under the discharge-time specification"]
+    tier1["Tier 1 · 7 predictors<br>Demographics and admission history"]
+    tier2["Tier 2 · 3 predictors<br>Length of stay, ICU use, and discharge destination"]
+    tier3["Tier 3 · 27 predictors<br>7 lab values, 5 ICU vitals,<br>2 prescribing counts, and 13 missingness flags"]
+    split["Step 5 — Prepare and split the modeling dataset<br>Keep all admissions from each patient together<br>Verify patient separation and admission coverage<br>Build X from the 37 predictors and y from the readmission label"]
+    train["Training<br>70% of patients"]
+    validation["Validation<br>15% of patients"]
+    test["Test<br>15% of patients"]
+    model["Step 6 — Preprocess and model<br>Fit preprocessing and models using training data only<br>Compare logistic regression, random forest, and XGBoost on validation data"]
+    evaluate["Step 7 — Evaluate and interpret<br>Final test evaluation and SHAP interpretation<br>ROC-AUC, PR-AUC, and calibration"]
+
+    raw --> load --> cohort --> eligible --> label --> labeled --> features
+    features --> tier1 & tier2 & tier3
+    tier1 & tier2 & tier3 --> split
+    split --> train & validation & test
+    train & validation --> model --> evaluate
+    test --> evaluate
 ```
+
+| Accounting detail | Result |
+|---|---|
+| Step 2 death or hospice exclusions | 11,927 death-indicated + 5,397 hospice-indicated − 22 meeting both criteria = **17,302** distinct admissions |
+| Other Step 2 criteria | Zero exclusions for unusable timestamps, estimated age below 18, or admission type. Elective and observation index admissions were retained. |
+| Step 3 reconciliation | 528,551 − 4,194 − 23 − 25 = **524,309** labeled admissions |
+| Overall outcome prevalence | 106,111 ÷ 524,309 = **20.24%** |
+| Split percentages | The 70% / 15% / 15% targets apply to unique patients. Admission percentages may differ. |
+
+A label of `Y = 0` means no qualifying readmission was recorded within 30 days. Complete follow-up and survival are unconfirmed by this label.
+
+
 
 ## 4. Data Sources and Cohort Construction
 
